@@ -224,7 +224,21 @@
           <label class="text-xs font-semibold text-slate-600">Nama Warung</label>
           <input id="setting-store-name" type="text" class="mt-1 w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
         </div>
-        <div class="flex flex-wrap gap-2 pt-2">
+
+        <div class="border-t pt-3 space-y-2">
+          <p class="text-xs font-semibold text-slate-600">Backup & Pindah Data Antar-HP / Laptop</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportData()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+              ⬇️ Export Data (JSON)
+            </button>
+            <button type="button" onclick="triggerImportData()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-semibold px-3.5 py-2 rounded-xl">
+              ⬆️ Import Data (JSON)
+            </button>
+            <input id="import-file" type="file" accept=".json,application/json" class="hidden" onchange="importData(event)" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2 border-t">
           <button type="button" onclick="saveSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-xl">Simpan</button>
           <button type="button" onclick="resetDemoData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold px-4 py-2 rounded-xl">Reset Data Awal</button>
         </div>
@@ -253,39 +267,101 @@
     let paymentMethod = 'cash';
     let deferredPrompt = null;
 
+    function normalizeState(parsed) {
+      const products = Array.isArray(parsed?.products) ? parsed.products : [...DEFAULT_PRODUCTS];
+      const fromProducts = products.map((p) => p.category).filter(Boolean);
+      const categories = Array.from(new Set([
+        ...(Array.isArray(parsed?.categories) ? parsed.categories : DEFAULT_CATEGORIES),
+        ...fromProducts
+      ]));
+      return {
+        storeName: parsed?.storeName || 'KasirWarung',
+        categories: categories.length ? categories : [...DEFAULT_CATEGORIES],
+        products,
+        kasbon: Array.isArray(parsed?.kasbon) ? parsed.kasbon : [],
+        transactions: Array.isArray(parsed?.transactions) ? parsed.transactions : []
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          const products = Array.isArray(parsed.products) ? parsed.products : [...DEFAULT_PRODUCTS];
-          const fromProducts = products.map((p) => p.category).filter(Boolean);
-          const categories = Array.from(new Set([
-            ...(Array.isArray(parsed.categories) ? parsed.categories : DEFAULT_CATEGORIES),
-            ...fromProducts
-          ]));
-          return {
-            storeName: parsed.storeName || 'KasirWarung',
-            categories: categories.length ? categories : [...DEFAULT_CATEGORIES],
-            products,
-            kasbon: Array.isArray(parsed.kasbon) ? parsed.kasbon : [],
-            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
-          };
+          return normalizeState(JSON.parse(raw));
         }
       } catch (err) {
         console.warn('Reset state karena data rusak:', err);
       }
-      return {
-        storeName: 'KasirWarung',
-        categories: [...DEFAULT_CATEGORIES],
-        products: [...DEFAULT_PRODUCTS],
-        kasbon: [],
-        transactions: []
-      };
+      return normalizeState(null);
     }
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function exportData() {
+      const payload = {
+        app: 'KasirWarung',
+        exportedAt: new Date().toISOString(),
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0, 10);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kasirwarung-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerImportData() {
+      const input = document.getElementById('import-file');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    function importData(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          const candidate = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+          if (!Array.isArray(candidate?.products)) {
+            alert('File JSON tidak valid untuk KasirWarung.');
+            return;
+          }
+          if (!confirm('Timpa data warung di perangkat ini dengan isi file backup?')) {
+            return;
+          }
+          state = normalizeState(candidate);
+          cart = [];
+          activeCategory = 'Semua';
+          saveState();
+          applyStoreName();
+          renderCategories();
+          renderCategorySelect();
+          renderCategoryManager();
+          renderProducts();
+          renderCart();
+          renderStockTable();
+          renderKasbon();
+          renderReport();
+          updateKasbonBadge();
+          closeSettings();
+          alert('Data berhasil di-import!');
+        } catch (err) {
+          alert('Gagal membaca file JSON: ' + (err?.message || 'format tidak sesuai'));
+        }
+      };
+      reader.readAsText(file);
     }
 
     function formatDots(num) {
