@@ -95,7 +95,7 @@
           </div>
 
           <div id="cash-box" class="space-y-2">
-            <input id="cash-received" type="number" oninput="updateChange()" placeholder="Uang diterima (Rp)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            <input id="cash-received" type="text" inputmode="numeric" oninput="handleCashInput()" placeholder="Uang diterima (mis. 50.000)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
             <div class="flex flex-wrap gap-1.5">
               <button type="button" onclick="setExactCash()" class="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg">Uang Pas</button>
               <button type="button" onclick="setQuickCash(10000)" class="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg">10rb</button>
@@ -122,12 +122,25 @@
 
     <!-- TAB STOK -->
     <section id="view-stok" class="hidden space-y-4">
+      <!-- Tambah Kategori -->
+      <div class="bg-white rounded-2xl shadow p-4 space-y-3">
+        <h2 class="font-bold text-base">🏷️ Tambah & Kelola Kategori</h2>
+        <form onsubmit="addCategory(event)" class="flex flex-col sm:flex-row gap-2">
+          <input id="new-category-name" type="text" required placeholder="Nama kategori baru (mis. Rokok, Snack, ATK)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm px-4 py-2">
+            + Tambah Kategori
+          </button>
+        </form>
+        <div id="category-manager-list" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Tambah Barang -->
       <div class="bg-white rounded-2xl shadow p-4">
         <h2 class="font-bold text-base mb-3">➕ Tambah Barang Baru</h2>
         <form onsubmit="addProduct(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
           <input id="new-name" type="text" required placeholder="Nama barang (mis. Aqua 600ml)" class="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-          <input id="new-category" type="text" required placeholder="Kategori (Minuman/Sembako)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-          <input id="new-price" type="number" min="0" required placeholder="Harga (Rp)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <select id="new-category" required class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
+          <input id="new-price" type="text" inputmode="numeric" oninput="formatNumericInput(this)" required placeholder="Harga (mis. 5.000)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
           <div class="flex gap-2">
             <input id="new-stock" type="number" min="0" required placeholder="Stok" class="w-24 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm px-3">Simpan</button>
@@ -143,7 +156,7 @@
               <th class="p-3">Kategori</th>
               <th class="p-3">Harga</th>
               <th class="p-3">Stok</th>
-              <th class="p-3 text-right">Aksi</th>
+              <th class="p-3 text-right">Tambah / Atur Stok</th>
             </tr>
           </thead>
           <tbody id="stock-table-body" class="divide-y"></tbody>
@@ -224,6 +237,7 @@
 
   <script>
     const STORAGE_KEY = 'kasirwarung_v1';
+    const DEFAULT_CATEGORIES = ['Sembako', 'Minuman', 'Umum'];
     const DEFAULT_PRODUCTS = [
       { id: 1, name: 'Beras 5kg', category: 'Sembako', price: 72000, stock: 10 },
       { id: 2, name: 'Minyak Goreng 1L', category: 'Sembako', price: 18000, stock: 15 },
@@ -244,9 +258,16 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const products = Array.isArray(parsed.products) ? parsed.products : [...DEFAULT_PRODUCTS];
+          const fromProducts = products.map((p) => p.category).filter(Boolean);
+          const categories = Array.from(new Set([
+            ...(Array.isArray(parsed.categories) ? parsed.categories : DEFAULT_CATEGORIES),
+            ...fromProducts
+          ]));
           return {
             storeName: parsed.storeName || 'KasirWarung',
-            products: Array.isArray(parsed.products) ? parsed.products : [...DEFAULT_PRODUCTS],
+            categories: categories.length ? categories : [...DEFAULT_CATEGORIES],
+            products,
             kasbon: Array.isArray(parsed.kasbon) ? parsed.kasbon : [],
             transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
           };
@@ -256,6 +277,7 @@
       }
       return {
         storeName: 'KasirWarung',
+        categories: [...DEFAULT_CATEGORIES],
         products: [...DEFAULT_PRODUCTS],
         kasbon: [],
         transactions: []
@@ -264,6 +286,22 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatDots(num) {
+      const digits = String(num ?? '').replace(/\D/g, '');
+      if (!digits) return '';
+      return Number(digits).toLocaleString('id-ID');
+    }
+
+    function parseDots(val) {
+      const digits = String(val ?? '').replace(/\D/g, '');
+      return digits ? Number(digits) : 0;
+    }
+
+    function formatNumericInput(input) {
+      const num = parseDots(input.value);
+      input.value = num ? num.toLocaleString('id-ID') : '';
     }
 
     function formatRupiah(num) {
@@ -283,13 +321,84 @@
           btn.classList.add('border-transparent', 'text-emerald-100');
         }
       });
-      if (tab === 'stok') renderStockTable();
+      if (tab === 'stok') {
+        renderCategorySelect();
+        renderCategoryManager();
+        renderStockTable();
+      }
       if (tab === 'kasbon') renderKasbon();
       if (tab === 'laporan') renderReport();
     }
 
+    function addCategory(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-category-name');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const exists = state.categories.some((c) => c.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        alert('Kategori tersebut sudah ada.');
+        return;
+      }
+
+      state.categories.push(name);
+      saveState();
+      input.value = '';
+      renderCategories();
+      renderCategorySelect();
+      renderCategoryManager();
+    }
+
+    function deleteCategory(name) {
+      const used = state.products.some((p) => p.category === name);
+      if (used) {
+        alert(`Kategori "${name}" masih dipakai barang. Pindahkan/hapus barangnya dulu.`);
+        return;
+      }
+      if (state.categories.length <= 1) {
+        alert('Minimal harus ada 1 kategori.');
+        return;
+      }
+      state.categories = state.categories.filter((c) => c !== name);
+      if (activeCategory === name) activeCategory = 'Semua';
+      saveState();
+      renderCategories();
+      renderCategorySelect();
+      renderCategoryManager();
+      renderProducts();
+    }
+
+    function renderCategorySelect() {
+      const select = document.getElementById('new-category');
+      if (!select) return;
+      const current = select.value;
+      select.innerHTML = state.categories
+        .map((c) => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`)
+        .join('');
+      if (current && state.categories.includes(current)) {
+        select.value = current;
+      }
+    }
+
+    function renderCategoryManager() {
+      const el = document.getElementById('category-manager-list');
+      if (!el) return;
+      el.innerHTML = state.categories.map((c) => {
+        const count = state.products.filter((p) => p.category === c).length;
+        return `
+          <span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-full">
+            ${c} <span class="text-slate-400">(${count})</span>
+            ${count === 0 && state.categories.length > 1
+              ? `<button type="button" onclick="deleteCategory('${c.replace(/'/g, "\\'")}')" class="text-rose-600 hover:text-rose-800 ml-0.5" title="Hapus kategori">✕</button>`
+              : ''}
+          </span>
+        `;
+      }).join('');
+    }
+
     function renderCategories() {
-      const cats = ['Semua', ...new Set(state.products.map((p) => p.category))];
+      const cats = ['Semua', ...state.categories];
       const el = document.getElementById('category-list');
       el.innerHTML = cats.map((c) => {
         const active = c === activeCategory;
@@ -421,19 +530,25 @@
       }
     }
 
+    function handleCashInput() {
+      const input = document.getElementById('cash-received');
+      formatNumericInput(input);
+      updateChange();
+    }
+
     function setExactCash() {
-      document.getElementById('cash-received').value = getCartTotal();
+      document.getElementById('cash-received').value = formatDots(getCartTotal());
       updateChange();
     }
 
     function setQuickCash(amount) {
-      document.getElementById('cash-received').value = amount;
+      document.getElementById('cash-received').value = formatDots(amount);
       updateChange();
     }
 
     function updateChange() {
       const total = getCartTotal();
-      const received = Number(document.getElementById('cash-received').value || 0);
+      const received = parseDots(document.getElementById('cash-received').value);
       const change = Math.max(0, received - total);
       document.getElementById('cash-change').textContent = formatRupiah(change);
     }
@@ -448,7 +563,7 @@
       const now = new Date().toLocaleString('id-ID');
 
       if (paymentMethod === 'cash') {
-        const received = Number(document.getElementById('cash-received').value || 0);
+        const received = parseDots(document.getElementById('cash-received').value);
         if (received < total) {
           alert('Uang diterima kurang dari total belanja.');
           return;
@@ -482,7 +597,6 @@
         });
       }
 
-      // Kurangi stok
       cart.forEach((item) => {
         const prod = state.products.find((p) => p.id === item.id);
         if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
@@ -499,10 +613,14 @@
     function addProduct(e) {
       e.preventDefault();
       const name = document.getElementById('new-name').value.trim();
-      const category = document.getElementById('new-category').value.trim() || 'Umum';
-      const price = Number(document.getElementById('new-price').value || 0);
+      const category = document.getElementById('new-category').value.trim() || state.categories[0] || 'Umum';
+      const price = parseDots(document.getElementById('new-price').value);
       const stock = Number(document.getElementById('new-stock').value || 0);
       if (!name) return;
+
+      if (!state.categories.includes(category)) {
+        state.categories.push(category);
+      }
 
       state.products.unshift({
         id: Date.now(),
@@ -514,6 +632,8 @@
       saveState();
       e.target.reset();
       renderCategories();
+      renderCategorySelect();
+      renderCategoryManager();
       renderProducts();
       renderStockTable();
     }
@@ -527,11 +647,24 @@
       renderProducts();
     }
 
+    function addStockByInput(id) {
+      const input = document.getElementById(`add-stock-${id}`);
+      if (!input) return;
+      const qty = parseDots(input.value);
+      if (qty <= 0) {
+        alert('Ketik jumlah stok yang ingin ditambahkan.');
+        input.focus();
+        return;
+      }
+      adjustStock(id, qty);
+    }
+
     function deleteProduct(id) {
       if (!confirm('Hapus barang ini?')) return;
       state.products = state.products.filter((p) => p.id !== id);
       saveState();
       renderCategories();
+      renderCategoryManager();
       renderStockTable();
       renderProducts();
     }
@@ -544,10 +677,14 @@
           <td class="p-3 text-slate-500">${p.category}</td>
           <td class="p-3">${formatRupiah(p.price)}</td>
           <td class="p-3 font-bold ${p.stock <= 3 ? 'text-rose-600' : 'text-emerald-700'}">${p.stock}</td>
-          <td class="p-3 text-right space-x-1 whitespace-nowrap">
-            <button type="button" onclick="adjustStock(${p.id}, 5)" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-semibold">+5</button>
-            <button type="button" onclick="adjustStock(${p.id}, -1)" class="bg-slate-100 text-slate-700 px-2 py-1 rounded text-xs font-semibold">-1</button>
-            <button type="button" onclick="deleteProduct(${p.id})" class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-xs font-semibold">Hapus</button>
+          <td class="p-3 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <input id="add-stock-${p.id}" type="number" min="1" placeholder="Jml" onkeydown="if(event.key==='Enter'){event.preventDefault();addStockByInput(${p.id});}" class="w-16 border border-slate-300 rounded px-2 py-1 text-xs text-right" />
+              <button type="button" onclick="addStockByInput(${p.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-semibold">+ Masuk</button>
+              <button type="button" onclick="adjustStock(${p.id}, 5)" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-semibold">+5</button>
+              <button type="button" onclick="adjustStock(${p.id}, -1)" class="bg-slate-100 text-slate-700 px-2 py-1 rounded text-xs font-semibold">-1</button>
+              <button type="button" onclick="deleteProduct(${p.id})" class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-xs font-semibold">Hapus</button>
+            </div>
           </td>
         </tr>
       `).join('');
@@ -642,12 +779,15 @@
     }
 
     function resetDemoData() {
-      if (!confirm('Kembalikan data barang, kasbon, dan laporan ke awal?')) return;
+      if (!confirm('Kembalikan data barang, kategori, kasbon, dan laporan ke awal?')) return;
       localStorage.removeItem(STORAGE_KEY);
       state = loadState();
       cart = [];
+      activeCategory = 'Semua';
       applyStoreName();
       renderCategories();
+      renderCategorySelect();
+      renderCategoryManager();
       renderProducts();
       renderCart();
       renderStockTable();
@@ -689,6 +829,7 @@
     // Init
     applyStoreName();
     renderCategories();
+    renderCategorySelect();
     renderProducts();
     renderCart();
     updateKasbonBadge();
