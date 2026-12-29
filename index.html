@@ -460,6 +460,40 @@
       renderCart();
     }
 
+    function setQty(productId, rawValue) {
+      const prod = state.products.find((p) => p.id === productId);
+      const item = cart.find((c) => c.id === productId);
+      if (!prod || !item) return;
+
+      const cleaned = String(rawValue ?? '').replace(/\D/g, '');
+      if (cleaned === '') return;
+
+      let next = Number(cleaned);
+      if (next <= 0) {
+        cart = cart.filter((c) => c.id !== productId);
+        renderCart();
+        return;
+      }
+
+      if (next > prod.stock) {
+        alert(`Stok ${prod.name} hanya tersisa ${prod.stock}.`);
+        next = prod.stock;
+      }
+
+      item.qty = next;
+      renderCart();
+    }
+
+    function finalizeQtyInput(productId, rawValue) {
+      const cleaned = String(rawValue ?? '').replace(/\D/g, '');
+      if (cleaned === '' || Number(cleaned) <= 0) {
+        cart = cart.filter((c) => c.id !== productId);
+        renderCart();
+      } else {
+        setQty(productId, cleaned);
+      }
+    }
+
     function changeQty(productId, delta) {
       const item = cart.find((c) => c.id === productId);
       const prod = state.products.find((p) => p.id === productId);
@@ -500,7 +534,16 @@
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" onclick="changeQty(${item.id}, -1)" class="w-6 h-6 rounded bg-slate-200 font-bold">-</button>
-              <span class="w-5 text-center font-semibold">${item.qty}</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                value="${item.qty}"
+                aria-label="Jumlah ${item.name}"
+                onchange="setQty(${item.id}, this.value)"
+                onblur="finalizeQtyInput(${item.id}, this.value)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();finalizeQtyInput(${item.id},this.value);this.blur();}"
+                class="w-11 h-6 rounded border border-slate-300 bg-white text-center text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
               <button type="button" onclick="changeQty(${item.id}, 1)" class="w-6 h-6 rounded bg-slate-200 font-bold">+</button>
             </div>
           </div>
