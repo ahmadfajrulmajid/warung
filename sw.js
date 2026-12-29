@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kasir-warung-v6';
+const CACHE_NAME = 'kasir-warung-v7';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
