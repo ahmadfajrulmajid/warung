@@ -138,13 +138,28 @@
       <div class="bg-white rounded-2xl shadow p-4">
         <h2 class="font-bold text-base mb-3">➕ Tambah Barang Baru</h2>
         <form onsubmit="addProduct(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
-          <input id="new-name" type="text" required placeholder="Nama barang (mis. Aqua 600ml)" class="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-          <select id="new-category" required class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
-          <input id="new-cost-price" type="text" inputmode="numeric" oninput="formatNumericInput(this)" required placeholder="Harga beli (mis. 3.200)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-          <input id="new-price" type="text" inputmode="numeric" oninput="formatNumericInput(this)" required placeholder="Harga jual (mis. 4.000)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-          <div class="flex gap-2">
-            <input id="new-stock" type="number" min="0" required placeholder="Stok" class="w-20 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm px-3">Simpan</button>
+          <div class="sm:col-span-2">
+            <label for="new-name" class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang</label>
+            <input id="new-name" type="text" required placeholder="Mis. Aqua 600ml" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="new-category" class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
+            <select id="new-category" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label for="new-cost-price" class="block text-xs font-semibold text-slate-600 mb-1">Harga Beli Awal</label>
+            <input id="new-cost-price" type="text" inputmode="numeric" oninput="formatNumericInput(this)" required placeholder="Mis. 3.200" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="new-price" class="block text-xs font-semibold text-slate-600 mb-1">Harga Jual</label>
+            <input id="new-price" type="text" inputmode="numeric" oninput="formatNumericInput(this)" required placeholder="Mis. 4.000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="new-stock" class="block text-xs font-semibold text-slate-600 mb-1">Stok Awal</label>
+            <div class="flex gap-2">
+              <input id="new-stock" type="number" min="0" required placeholder="0" class="w-20 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm px-3">Simpan</button>
+            </div>
           </div>
         </form>
       </div>
@@ -155,7 +170,7 @@
             <tr>
               <th class="p-3">Barang</th>
               <th class="p-3">Kategori</th>
-              <th class="p-3">Harga Beli</th>
+              <th class="p-3">Harga Beli Awal</th>
               <th class="p-3">Harga Jual</th>
               <th class="p-3">Stok</th>
               <th class="p-3 text-right">Tambah / Atur Stok</th>
@@ -277,7 +292,7 @@
       const rawProducts = Array.isArray(parsed?.products) ? parsed.products : [...DEFAULT_PRODUCTS];
       const products = rawProducts.map((p) => ({
         ...p,
-        costPrice: Number(p.costPrice || 0),
+        costPrice: Number(p.costPrice ?? p.initialCostPrice ?? 0),
         price: Number(p.price || 0),
         stock: Number(p.stock || 0)
       }));
