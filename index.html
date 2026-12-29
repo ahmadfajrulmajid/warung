@@ -139,7 +139,7 @@
         <h2 class="font-bold text-base mb-3">➕ Tambah Barang Baru</h2>
         <form onsubmit="addProduct(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
           <div class="sm:col-span-2">
-            <label for="new-name" class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang</label>
+            <label for="new-name" class="block text-xs font-semibold text-slate-600 mb-1">Barang</label>
             <input id="new-name" type="text" required placeholder="Mis. Aqua 600ml" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
           </div>
           <div>
@@ -147,15 +147,15 @@
             <select id="new-category" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
           </div>
           <div>
-            <label for="new-cost-price" class="block text-xs font-semibold text-slate-600 mb-1">Harga Beli Awal</label>
-            <input id="new-cost-price" type="text" inputmode="numeric" oninput="formatNumericInput(this)" required placeholder="Mis. 3.200" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <div>
             <label for="new-price" class="block text-xs font-semibold text-slate-600 mb-1">Harga Jual</label>
             <input id="new-price" type="text" inputmode="numeric" oninput="formatNumericInput(this)" required placeholder="Mis. 4.000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
           </div>
           <div>
-            <label for="new-stock" class="block text-xs font-semibold text-slate-600 mb-1">Stok Awal</label>
+            <label for="new-cost-price" class="block text-xs font-semibold text-slate-600 mb-1">Harga Beli</label>
+            <input id="new-cost-price" type="text" inputmode="numeric" oninput="formatNumericInput(this)" required placeholder="Mis. 3.200" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="new-stock" class="block text-xs font-semibold text-slate-600 mb-1">Stok</label>
             <div class="flex gap-2">
               <input id="new-stock" type="number" min="0" required placeholder="0" class="w-20 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm px-3">Simpan</button>
@@ -170,8 +170,8 @@
             <tr>
               <th class="p-3">Barang</th>
               <th class="p-3">Kategori</th>
-              <th class="p-3">Harga Beli Awal</th>
               <th class="p-3">Harga Jual</th>
+              <th class="p-3">Harga Beli</th>
               <th class="p-3">Stok</th>
               <th class="p-3 text-right">Tambah / Atur Stok</th>
             </tr>
@@ -274,12 +274,12 @@
     const STORAGE_KEY = 'kasirwarung_v1';
     const DEFAULT_CATEGORIES = ['Sembako', 'Minuman', 'Umum'];
     const DEFAULT_PRODUCTS = [
-      { id: 1, name: 'Beras 5kg', category: 'Sembako', costPrice: 65000, price: 72000, stock: 10 },
-      { id: 2, name: 'Minyak Goreng 1L', category: 'Sembako', costPrice: 15500, price: 18000, stock: 15 },
-      { id: 3, name: 'Gula Pasir 1kg', category: 'Sembako', costPrice: 14500, price: 17000, stock: 12 },
-      { id: 4, name: 'Air Mineral 600ml', category: 'Minuman', costPrice: 3000, price: 4000, stock: 30 },
-      { id: 5, name: 'Teh Botol', category: 'Minuman', costPrice: 3800, price: 5000, stock: 24 },
-      { id: 6, name: 'Kopi Sachet', category: 'Minuman', costPrice: 1800, price: 2500, stock: 40 }
+      { id: 1, name: 'Beras 5kg', category: 'Sembako', price: 72000, costPrice: 65000, stock: 10 },
+      { id: 2, name: 'Minyak Goreng 1L', category: 'Sembako', price: 18000, costPrice: 15500, stock: 15 },
+      { id: 3, name: 'Gula Pasir 1kg', category: 'Sembako', price: 17000, costPrice: 14500, stock: 12 },
+      { id: 4, name: 'Air Mineral 600ml', category: 'Minuman', price: 4000, costPrice: 3000, stock: 30 },
+      { id: 5, name: 'Teh Botol', category: 'Minuman', price: 5000, costPrice: 3800, stock: 24 },
+      { id: 6, name: 'Kopi Sachet', category: 'Minuman', price: 2500, costPrice: 1800, stock: 40 }
     ];
 
     let state = loadState();
@@ -292,8 +292,8 @@
       const rawProducts = Array.isArray(parsed?.products) ? parsed.products : [...DEFAULT_PRODUCTS];
       const products = rawProducts.map((p) => ({
         ...p,
-        costPrice: Number(p.costPrice ?? p.initialCostPrice ?? 0),
         price: Number(p.price || 0),
+        costPrice: Number(p.costPrice ?? p.initialCostPrice ?? 0),
         stock: Number(p.stock || 0)
       }));
       const fromProducts = products.map((p) => p.category).filter(Boolean);
@@ -764,8 +764,8 @@
       e.preventDefault();
       const name = document.getElementById('new-name').value.trim();
       const category = document.getElementById('new-category').value.trim() || state.categories[0] || 'Umum';
-      const costPrice = parseDots(document.getElementById('new-cost-price').value);
       const price = parseDots(document.getElementById('new-price').value);
+      const costPrice = parseDots(document.getElementById('new-cost-price').value);
       const stock = Number(document.getElementById('new-stock').value || 0);
       if (!name) return;
 
@@ -777,8 +777,8 @@
         id: Date.now(),
         name,
         category,
-        costPrice,
         price,
+        costPrice,
         stock
       });
       saveState();
@@ -827,8 +827,8 @@
         <tr>
           <td class="p-3 font-semibold">${p.name}</td>
           <td class="p-3 text-slate-500">${p.category}</td>
-          <td class="p-3 text-slate-600">${formatRupiah(p.costPrice)}</td>
           <td class="p-3 font-semibold text-emerald-700">${formatRupiah(p.price)}</td>
+          <td class="p-3 text-slate-600">${formatRupiah(p.costPrice)}</td>
           <td class="p-3 font-bold ${p.stock <= 3 ? 'text-rose-600' : 'text-slate-800'}">${p.stock}</td>
           <td class="p-3 text-right whitespace-nowrap">
             <div class="inline-flex items-center gap-1">
